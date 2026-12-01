@@ -4,7 +4,7 @@
 
 !define SAMPLE_KEY          "HDRPSinglePassUI"
 !define SAMPLE_PRODUCT_EXE  "DisplayXR-HDRP-SinglePass-UI"
-!define SAMPLE_DISPLAY_NAME "DisplayXR Unity Sample - HDRP Single-Pass + 2D UI"
+!define SAMPLE_DISPLAY_NAME "DXR Unity Sample - HDRP Single-Pass + 2D UI"
 !define SAMPLE_SLUG         "unity_hdrp_singlepass_ui"
 !define SAMPLE_DESCRIPTION  "HDRP single-pass instanced stereo with a 2D UI overlay - the HDRP counterpart of the URP sample."
 

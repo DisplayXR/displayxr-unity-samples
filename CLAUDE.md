@@ -24,7 +24,7 @@ A sample's `installer/<Key>Installer.nsi` is a *stub* that only sets five
 ```nsi
 !define SAMPLE_KEY          "BiRPMultiPass"
 !define SAMPLE_PRODUCT_EXE  "DisplayXR-BiRP-MultiPass"
-!define SAMPLE_DISPLAY_NAME "DisplayXR Unity Sample - BiRP Multi-Pass"
+!define SAMPLE_DISPLAY_NAME "DXR Unity Sample - BiRP Multi-Pass"
 !define SAMPLE_SLUG         "unity_birp_multipass"
 !define SAMPLE_DESCRIPTION  "One-line description shown in the manifest + welcome page."
 !ifndef VERSION

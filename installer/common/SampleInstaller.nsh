@@ -15,7 +15,7 @@
 ;   SAMPLE_PRODUCT_EXE  built Unity exe basename (no .exe), == ProjectSettings
 ;                       productName, e.g. "DisplayXR-BiRP-MultiPass"
 ;   SAMPLE_DISPLAY_NAME human name (ASCII hyphen, not em-dash, for ANSI NSIS),
-;                       e.g. "DisplayXR Unity Sample - BiRP Multi-Pass"
+;                       e.g. "DXR Unity Sample - BiRP Multi-Pass"
 ;   SAMPLE_SLUG         snake_case manifest/icon slug, e.g. "unity_birp_multipass"
 ;   SAMPLE_DESCRIPTION  one-line manifest + welcome description
 ;
@@ -64,6 +64,15 @@
 !ifndef OUTPUT_DIR
     !define OUTPUT_DIR "${__FILEDIR__}"
 !endif
+
+; DXR app naming (2026-11-30): the on-device name is "DXR Unity Sample - <X>"
+; (installer, ARP, Start menu). Two names derive from it:
+;   SAMPLE_LAUNCHER_NAME     the shell launcher tile (manifest "name") drops the
+;                            "DXR " prefix, like every other launcher manifest.
+;   SAMPLE_OLD_DISPLAY_NAME  the pre-rename "DisplayXR Unity Sample - <X>", so an
+;                            upgrade and the uninstaller remove the old shortcut.
+!searchreplace SAMPLE_LAUNCHER_NAME "${SAMPLE_DISPLAY_NAME}" "DXR " ""
+!searchreplace SAMPLE_OLD_DISPLAY_NAME "${SAMPLE_DISPLAY_NAME}" "DXR Unity Sample" "DisplayXR Unity Sample"
 
 ; Derived, single-source identifiers — everything keys off SAMPLE_KEY / SAMPLE_SLUG.
 !define ARP_KEY  "Software\Microsoft\Windows\CurrentVersion\Uninstall\DisplayXRUnity${SAMPLE_KEY}"
@@ -149,6 +158,9 @@ Section "${SAMPLE_DISPLAY_NAME}" SecApp
     SetRegView 64
     ; All-users context — $APPDATA -> %ProgramData%, $SMPROGRAMS -> All Users.
     SetShellVarContext all
+    ; Drop the pre-rename Start-menu shortcut an earlier version left behind.
+    ; Here (the required section), so it goes even when SecShortcut is unticked.
+    Delete "$SMPROGRAMS\DisplayXR\${SAMPLE_OLD_DISPLAY_NAME}.lnk"
 
     ; Kill any running instance so we can overwrite the exe.
     nsExec::ExecToLog 'taskkill /f /im ${APP_EXE}'
@@ -171,7 +183,7 @@ Section "${SAMPLE_DISPLAY_NAME}" SecApp
     FileOpen $0 "$APPDATA\DisplayXR\apps\${SAMPLE_SLUG}.displayxr.json" w
     FileWrite $0 '{$\r$\n'
     FileWrite $0 '  "schema_version": 1,$\r$\n'
-    FileWrite $0 '  "name": "${SAMPLE_DISPLAY_NAME}",$\r$\n'
+    FileWrite $0 '  "name": "${SAMPLE_LAUNCHER_NAME}",$\r$\n'
     FileWrite $0 '  "type": "3d",$\r$\n'
     FileWrite $0 '  "category": "sample",$\r$\n'
     FileWrite $0 '  "display_mode": "auto",$\r$\n'
@@ -243,6 +255,7 @@ Section "Uninstall"
     RMDir "$PROGRAMFILES64\DisplayXR\Unity"
 
     Delete "$SMPROGRAMS\DisplayXR\${SAMPLE_DISPLAY_NAME}.lnk"
+    Delete "$SMPROGRAMS\DisplayXR\${SAMPLE_OLD_DISPLAY_NAME}.lnk"
     ; Leave $SMPROGRAMS\DisplayXR — the runtime's own shortcuts may live there.
 
     DeleteRegKey HKLM "${COMP_KEY}"

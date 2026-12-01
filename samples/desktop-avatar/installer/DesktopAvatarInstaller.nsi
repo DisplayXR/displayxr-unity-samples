@@ -4,7 +4,7 @@
 
 !define SAMPLE_KEY          "DesktopAvatar"
 !define SAMPLE_PRODUCT_EXE  "DisplayXR-DesktopAvatar"
-!define SAMPLE_DISPLAY_NAME "DisplayXR Unity Sample - Desktop Avatar"
+!define SAMPLE_DISPLAY_NAME "DXR Unity Sample - Desktop Avatar"
 !define SAMPLE_SLUG         "unity_desktop_avatar"
 !define SAMPLE_DESCRIPTION  "Desktop avatar showcase - alpha-native transparency, click-through, per-eye foreground clip, and XR_DXR_display_zones (3D zone + Local2D speech bubble)."
 

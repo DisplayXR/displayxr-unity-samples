@@ -18,9 +18,6 @@ REM  Override the editor path:  set UNITY_PATH=C:\path\to\Unity.exe
 REM ============================================================
 setlocal
 
-set "UNITY_VERSION=6000.4.0f1"
-if "%UNITY_PATH%"=="" set "UNITY_PATH=C:\Program Files\Unity\Hub\Editor\%UNITY_VERSION%\Editor\Unity.exe"
-
 set "ROOT=%~dp0"
 if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 
@@ -49,6 +46,11 @@ if not exist "%PROJECT_PATH%\ProjectSettings\ProjectSettings.asset" (
     echo ERROR: sample project not found at "%PROJECT_PATH%".
     exit /b 1
 )
+
+REM Editor: UNITY_PATH if set, else the sample's Unity version (ProjectVersion.txt)
+REM from the Unity Hub folder. See installer\common\find-unity.bat.
+call "%ROOT%\installer\common\find-unity.bat" "%PROJECT_PATH%"
+if errorlevel 1 exit /b 1
 
 REM --- Output folder (arg 2, else default under the project) ---
 set "OUT_DIR=%~2"

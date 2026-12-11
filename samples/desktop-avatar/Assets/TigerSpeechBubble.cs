@@ -240,7 +240,7 @@ public class TigerSpeechBubble : MonoBehaviour
         if (on)
         {
             // Suspend scene rotation so the split drag doesn't also spin the tiger.
-            m_SuspendedDrag = FindObjectsByType<DragRotateCube>(FindObjectsSortMode.None);
+            m_SuspendedDrag = FindObjectsByType<DragRotateCube>();
             foreach (var d in m_SuspendedDrag) if (d != null) d.enabled = false;
             // Banner in the bubble so it's obvious we're editing (the bubble +
             // tiger also reflow live as you drag, which shows the split moving).

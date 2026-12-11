@@ -17,11 +17,13 @@ REM  Override the editor path:  set UNITY_PATH=C:\path\to\Unity.exe
 REM ============================================================
 setlocal
 
-set "UNITY_VERSION=6000.4.0f1"
-if "%UNITY_PATH%"=="" set "UNITY_PATH=C:\Program Files\Unity\Hub\Editor\%UNITY_VERSION%\Editor\Unity.exe"
-
 set "PROJECT_PATH=%~dp0"
 if "%PROJECT_PATH:~-1%"=="\" set "PROJECT_PATH=%PROJECT_PATH:~0,-1%"
+
+REM Editor: UNITY_PATH if set, else this project's Unity version (ProjectVersion.txt)
+REM from the Unity Hub folder. See installer\common\find-unity.bat.
+call "%PROJECT_PATH%\..\..\installer\common\find-unity.bat" "%PROJECT_PATH%"
+if errorlevel 1 exit /b 1
 
 REM Build into a named subfolder (NOT loose in Win64) so the player and its
 REM _Data/dll sidecars stay self-contained — matches installer\build-installer.bat

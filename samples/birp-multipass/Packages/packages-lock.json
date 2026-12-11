@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.displayxr.unity": {
-      "version": "https://github.com/DisplayXR/displayxr-unity.git#upm/v2.40.2",
+      "version": "https://github.com/DisplayXR/displayxr-unity.git#upm/v2.40.4",
       "depth": 0,
       "source": "git",
       "dependencies": {
@@ -9,7 +9,7 @@
         "com.unity.inputsystem": "1.4.4",
         "com.unity.ugui": "1.0.0"
       },
-      "hash": "f10d89d2ef58e464c2f2fc12375e31cad88b48a5"
+      "hash": "268273f2a05c25d7e78574c00542a159148cb976"
     },
     "com.unity.inputsystem": {
       "version": "1.19.0",

@@ -223,9 +223,12 @@ public class TigerSpeechBubble : MonoBehaviour
                 && kb[layoutModeKey].wasPressedThisFrame)
                 SetLayoutMode(!m_LayoutMode);
         }
-        if (!m_LayoutMode || m_PanelH <= 0) return;
+        if (!m_LayoutMode || m_PanelH <= 0 || s_NativeMissing) return;
 
-        DisplayXRNative.displayxr_get_overlay_pointer(out _, out int cy, out int buttons);
+        int cy, buttons;
+        try { DisplayXRNative.displayxr_get_overlay_pointer(out _, out cy, out buttons); }
+        catch (System.DllNotFoundException) { s_NativeMissing = true; return; }
+        catch (System.EntryPointNotFoundException) { return; }
         if ((buttons & 1) != 0 && cy >= 0)
             bubbleBandFraction = Mathf.Clamp((float)cy / m_PanelH, 0.1f, 0.5f);
     }
@@ -262,23 +265,35 @@ public class TigerSpeechBubble : MonoBehaviour
     }
 #endif
 
+    // (#32) Set once a DisplayXRNative call finds no native library. The plug-in then runs
+    // the app in 2D (displayxr-unity#511), and every later call would throw again.
+    private static bool s_NativeMissing;
+
     // Overlay client size (built transparent app), falling back to the runtime
     // render-target size, then Screen.* (editor / no overlay).
     private bool TryGetWindowSize(out int w, out int h)
     {
         w = 0; h = 0;
-        try
+        if (!s_NativeMissing)
         {
-            DisplayXRNative.displayxr_get_overlay_size(out int ow, out int oh);
-            if (ow > 0 && oh > 0) { w = ow; h = oh; return true; }
+            try
+            {
+                DisplayXRNative.displayxr_get_overlay_size(out int ow, out int oh);
+                if (ow > 0 && oh > 0) { w = ow; h = oh; return true; }
+            }
+            catch (System.EntryPointNotFoundException) { }
+            catch (System.DllNotFoundException) { s_NativeMissing = true; }
         }
-        catch (System.EntryPointNotFoundException) { }
-        try
+        if (!s_NativeMissing)
         {
-            DisplayXRNative.displayxr_get_render_target_size(out uint rw, out uint rh);
-            if (rw > 0 && rh > 0) { w = (int)rw; h = (int)rh; return true; }
+            try
+            {
+                DisplayXRNative.displayxr_get_render_target_size(out uint rw, out uint rh);
+                if (rw > 0 && rh > 0) { w = (int)rw; h = (int)rh; return true; }
+            }
+            catch (System.EntryPointNotFoundException) { }
+            catch (System.DllNotFoundException) { s_NativeMissing = true; }
         }
-        catch (System.EntryPointNotFoundException) { }
         if (Screen.width > 0 && Screen.height > 0)
         {
             w = Screen.width; h = Screen.height; return true;
@@ -414,8 +429,10 @@ public class TigerSpeechBubble : MonoBehaviour
         // push both.
         try { DisplayXR.DisplayXRProvider.SetZoneRect(x, y, w, h); }
         catch (System.EntryPointNotFoundException) { }
+        if (s_NativeMissing) return;
         try { DisplayXRNative.displayxr_set_canvas_rect(x, y, (uint)w, (uint)h); }
         catch (System.EntryPointNotFoundException) { }
+        catch (System.DllNotFoundException) { s_NativeMissing = true; return; }
         m_CanvasRectPushed = true;
     }
 
@@ -435,12 +452,14 @@ public class TigerSpeechBubble : MonoBehaviour
     private void PushSurroundRect(int x, int y, int w, int h)
     {
         if (w <= 0 || h <= 0) { ClearSurroundRect(); return; }
+        if (s_NativeMissing) return;   // (#32) called every frame from ApplyLayout
         try
         {
             DisplayXRNative.displayxr_set_overlay_surround_rect(x, y, w, h);
             m_SurroundRectPushed = true;
         }
         catch (System.EntryPointNotFoundException) { }
+        catch (System.DllNotFoundException) { s_NativeMissing = true; }
     }
 
     private void ClearSurroundRect()

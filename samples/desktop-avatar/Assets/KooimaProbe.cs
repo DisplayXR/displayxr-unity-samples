@@ -36,7 +36,12 @@ public class KooimaProbe : MonoBehaviour
 
     void LateUpdate()
     {
-        DisplayXRNative.displayxr_get_stereo_matrices(s_LV, s_LP, s_RV, s_RP, out int valid);
+        int valid;
+        // (#32) Without the native library (the plug-in runs the app in 2D) this throws:
+        // turn the probe off instead of throwing every frame.
+        try { DisplayXRNative.displayxr_get_stereo_matrices(s_LV, s_LP, s_RV, s_RP, out valid); }
+        catch (System.DllNotFoundException) { enabled = false; return; }
+        catch (System.EntryPointNotFoundException) { enabled = false; return; }
         if (valid == 0) return;
 
         Matrix4x4 lv = ToMat(s_LV), lp = ToMat(s_LP), rv = ToMat(s_RV), rp = ToMat(s_RP);

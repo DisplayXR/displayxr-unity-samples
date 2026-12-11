@@ -315,8 +315,13 @@ namespace DisplayXR
         {
             if (!s_shellModeChecked)
             {
-                s_shellMode = DisplayXRNative.displayxr_is_shell_mode() != 0;
+                // (#32) Marked checked first: without the native library (the plug-in
+                // runs the app in 2D) the call throws, and it must not be retried every
+                // frame.
                 s_shellModeChecked = true;
+                try { s_shellMode = DisplayXRNative.displayxr_is_shell_mode() != 0; }
+                catch (System.DllNotFoundException) { s_shellMode = false; }
+                catch (System.EntryPointNotFoundException) { s_shellMode = false; }
             }
             return s_shellMode;
         }
@@ -443,6 +448,10 @@ namespace DisplayXR
             }
         }
 
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+        private static bool s_closeRequestMissing;
+#endif
+
         private void HandleQuit()
         {
             bool quit = GetKeyDown(KeyCode.Escape);
@@ -451,12 +460,17 @@ namespace DisplayXR
             // raise a native close-request flag (WM_CLOSE is swallowed so the live
             // weave target survives the frame). Poll + honor it here so closing the
             // window quits the app / stops Play Mode.
-            try
+            if (!s_closeRequestMissing)
             {
-                if (DisplayXRNative.displayxr_consume_overlay_close_request() != 0)
-                    quit = true;
+                try
+                {
+                    if (DisplayXRNative.displayxr_consume_overlay_close_request() != 0)
+                        quit = true;
+                }
+                // (#32) An old binary, or no native library at all: stop asking.
+                catch (System.EntryPointNotFoundException) { s_closeRequestMissing = true; }
+                catch (System.DllNotFoundException) { s_closeRequestMissing = true; }
             }
-            catch (System.EntryPointNotFoundException) { /* old binary */ }
 #endif
             if (quit)
                 Quit();

@@ -322,8 +322,13 @@ namespace DisplayXR
         {
             if (!s_shellModeChecked)
             {
-                s_shellMode = DisplayXRNative.displayxr_is_shell_mode() != 0;
+                // (#32) Marked checked first: without the native library (the plug-in
+                // runs the app in 2D) the call throws, and it must not be retried every
+                // frame.
                 s_shellModeChecked = true;
+                try { s_shellMode = DisplayXRNative.displayxr_is_shell_mode() != 0; }
+                catch (System.DllNotFoundException) { s_shellMode = false; }
+                catch (System.EntryPointNotFoundException) { s_shellMode = false; }
             }
             return s_shellMode;
         }

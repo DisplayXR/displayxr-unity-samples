@@ -68,6 +68,12 @@ Per sample, build the Player then the installer:
    which delegates to `installer\common\build-sample-installer.bat` (reads
    `productName` from ProjectSettings so `BIN_DIR` can't drift).
 
+The build scripts (`unity_build.bat`, root `build-sample.bat`) pick the editor with
+`installer\common\find-unity.bat`: `UNITY_PATH` if set, else the project's
+`ProjectVersion.txt` version from the Unity Hub folder, else the newest installed
+editor of the same line (e.g. any 6000.4.x) with a note not to commit the
+`ProjectVersion.txt` / `packages-lock.json` changes that editor makes.
+
 `unity_build.bat` currently hardcodes each sample's product name as the default
 variant — keep it in sync with `productName` if you rename (the installer
 builder reads `productName` directly and needs no such edit). All `.bat` are

@@ -249,9 +249,9 @@ public class DemoWindowController : MonoBehaviour
     // frame). No-op if no rig is present.
     private void SetStereoAmount(float a)
     {
-        foreach (var d in FindObjectsByType<DisplayXRDisplay>(FindObjectsSortMode.None))
+        foreach (var d in FindObjectsByType<DisplayXRDisplay>())
             if (d != null) d.ipdFactor = a;
-        foreach (var c in FindObjectsByType<DisplayXRCamera>(FindObjectsSortMode.None))
+        foreach (var c in FindObjectsByType<DisplayXRCamera>())
             if (c != null) c.ipdFactor = a;
     }
 #endif

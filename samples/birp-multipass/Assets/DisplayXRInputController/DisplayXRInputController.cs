@@ -194,8 +194,8 @@ namespace DisplayXR
 
         private void SetRigIpd(float a)
         {
-            foreach (var d in FindObjectsByType<DisplayXRDisplay>(FindObjectsSortMode.None)) if (d != null) d.ipdFactor = a;
-            foreach (var c in FindObjectsByType<DisplayXRCamera>(FindObjectsSortMode.None)) if (c != null) c.ipdFactor = a;
+            foreach (var d in FindObjectsByType<DisplayXRDisplay>()) if (d != null) d.ipdFactor = a;
+            foreach (var c in FindObjectsByType<DisplayXRCamera>()) if (c != null) c.ipdFactor = a;
         }
 
         private bool IsActiveCamera()

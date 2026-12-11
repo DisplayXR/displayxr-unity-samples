@@ -32,6 +32,8 @@
 // for other contexts (e.g. a normal non-SR monitor); the demo just doesn't bind
 // it.
 
+using System;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using DisplayXR;
@@ -79,15 +81,18 @@ public class DemoWindowController : MonoBehaviour
     public const string kWinYPref = "dxr_winY";
     // Shipped default layout = the tuned layout saved on the dev machine, so a
     // fresh install (cleared PlayerPrefs / partner machine) starts here. Per-user
-    // changes still persist on top. NOTE position is monitor-relative — on a
-    // different display setup it may land off-screen until the user moves it
-    // (which then persists).
+    // changes still persist on top. A saved or default position that is not on a
+    // monitor of this display setup is moved onto the nearest one (#32).
     private const int kDefaultW = 840;
     private const int kDefaultH = 1448;
     private const int kDefaultX = 2876;
     private const int kDefaultY = 673;
     private int m_LastW = -1, m_LastH = -1, m_LastX = int.MinValue, m_LastY = int.MinValue;
     private bool m_Restored;
+
+    // (#32) Set once a DisplayXRNative call finds no native library. The plug-in then
+    // runs the app in 2D (displayxr-unity#511), and every later call would throw again.
+    private static bool s_NativeMissing;
 
     // Self-bootstrap: no scene wiring needed (mirrors the demo's other
     // RuntimeInitializeOnLoadMethod helpers). Lives for the whole session.
@@ -103,6 +108,14 @@ public class DemoWindowController : MonoBehaviour
     {
 #if UNITY_STANDALONE_WIN
         if (Application.isEditor) return;
+        if (s_NativeMissing)
+        {
+            // No native library: Esc is the only quit left (the overlay's close
+            // request is a native flag).
+            var kbOnly = Keyboard.current;
+            if (kbOnly != null && kbOnly.escapeKey.wasPressedThisFrame) Quit();
+            return;
+        }
 
         // Workspace-tile mode (#225): the shell/runtime owns the window — it
         // syncs the hidden window to the tile's 3D-window pixel rect so Kooima
@@ -110,7 +123,11 @@ public class DemoWindowController : MonoBehaviour
         // other tile app gets for free). Restoring/persisting our own portrait
         // size here overrides that cell-resize and mismatches Kooima → the whole
         // scene stretches. So this window-chrome policy is inert as a tile.
-        if (DisplayXRNative.displayxr_is_shell_mode() != 0) return;
+        int shell;
+        try { shell = DisplayXRNative.displayxr_is_shell_mode(); }
+        catch (DllNotFoundException) { s_NativeMissing = true; return; }
+        catch (EntryPointNotFoundException) { s_NativeMissing = true; return; }
+        if (shell != 0) return;
 
         // Remember / restore window size AND position across launches (the split
         // persists separately in TigerSpeechBubble). On the first valid frame,
@@ -134,6 +151,11 @@ public class DemoWindowController : MonoBehaviour
                         Mathf.Max(minWindowPx, wantW), Mathf.Max(minWindowPx, wantH));
                 int wantX = PlayerPrefs.GetInt(kWinXPref, kDefaultX);
                 int wantY = PlayerPrefs.GetInt(kWinYPref, kDefaultY);
+                int askedX = wantX, askedY = wantY;
+                if (PlaceOnAMonitor(ref wantX, ref wantY,
+                                    Mathf.Max(minWindowPx, wantW), Mathf.Max(minWindowPx, wantH)))
+                    Debug.Log($"[Demo] Saved window position ({askedX},{askedY}) is not on a monitor: " +
+                              $"using ({wantX},{wantY}).");
                 if (wantX != curX || wantY != curY)
                     DisplayXRNative.displayxr_set_overlay_position(wantX, wantY);
             }
@@ -254,5 +276,44 @@ public class DemoWindowController : MonoBehaviour
         foreach (var c in FindObjectsByType<DisplayXRCamera>(FindObjectsSortMode.None))
             if (c != null) c.ipdFactor = a;
     }
+
+    // (#32) Keep a window rect on a monitor. When less than 100x100 px of it (all of it
+    // if it is smaller) is on the work area of the nearest monitor, move it just inside,
+    // as the plug-in does for Unity's window (displayxr-unity#520). A position saved
+    // under another monitor layout, or the shipped default on a desktop with no monitor
+    // there, otherwise leaves the avatar off-screen for the whole session. Returns true
+    // if it moved. DPI: runs on Unity's main thread, unpinned, like the overlay position
+    // calls (GetWindowRect / SetWindowPos), so all numbers are in one space.
+    private static bool PlaceOnAMonitor(ref int x, ref int y, int w, int h)
+    {
+        var r = new RECT { left = x, top = y, right = x + w, bottom = y + h };
+        IntPtr mon = MonitorFromRect(ref r, MONITOR_DEFAULTTONEAREST);
+        var mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) };
+        if (mon == IntPtr.Zero || !GetMonitorInfoW(mon, ref mi)) return false;
+        RECT wa = mi.rcWork;
+        int visW = Math.Min(r.right, wa.right) - Math.Max(r.left, wa.left);
+        int visH = Math.Min(r.bottom, wa.bottom) - Math.Max(r.top, wa.top);
+        if (visW >= Math.Min(w, 100) && visH >= Math.Min(h, 100)) return false;
+        int nx = Math.Max(wa.left, Math.Min(x, wa.right - w));
+        int ny = Math.Max(wa.top, Math.Min(y, wa.bottom - h));
+        if (nx == x && ny == y) return false;
+        x = nx; y = ny;
+        return true;
+    }
+
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int left, top, right, bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO { public int cbSize; public RECT rcMonitor; public RECT rcWork; public uint dwFlags; }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromRect(ref RECT rect, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfoW(IntPtr monitor, ref MONITORINFO info);
 #endif
 }

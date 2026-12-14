@@ -27,8 +27,19 @@
 // from world Z and W/S would also start affecting world X/Y — which
 // we'd then revert, breaking W/S too. For a stationary Display rig
 // the assumption holds.
+//
+// 2D: when XR's display is not running (no runtime, the loader declined, or
+// the session was lost), Unity shows the app in 2D in its own window, and the
+// plug-in moves the camera back so it frames the virtual display's height
+// (displayxr-unity #256). In this sample's portrait window that leaves the
+// avatar, which sits left of the display centre, mostly out of view. So in 2D
+// the X lock follows the avatar instead of the startup X, which centres it in
+// the window. Y keeps the plug-in's vertical framing. If XR's display runs
+// again (editor only), X locks to its startup value again.
 
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR;
 
 [DefaultExecutionOrder(int.MaxValue)]
 public class LockToForwardAxis : MonoBehaviour
@@ -36,6 +47,12 @@ public class LockToForwardAxis : MonoBehaviour
     private float m_StartX;
     private float m_StartY;
     private bool m_Initialized;
+
+    // 2D framing (see above).
+    private static readonly List<XRDisplaySubsystem> s_Displays = new List<XRDisplaySubsystem>();
+    private Transform m_Avatar;
+    private float m_NextAvatarSearch;
+    private bool m_Centred2D;
 
     void Update()
     {
@@ -47,9 +64,40 @@ public class LockToForwardAxis : MonoBehaviour
             m_Initialized = true;
             return;
         }
-        if (!Mathf.Approximately(p.x, m_StartX) || !Mathf.Approximately(p.y, m_StartY))
+        float lockX = m_StartX;
+        bool centre = !XRDisplayRunning() && FindAvatar();
+        if (centre) lockX = m_Avatar.position.x;
+        if (centre != m_Centred2D)
         {
-            transform.position = new Vector3(m_StartX, m_StartY, p.z);
+            m_Centred2D = centre;
+            Debug.Log(centre
+                ? $"[Demo] 2D: '{name}' centred on '{m_Avatar.name}' (x {lockX:F2})."
+                : $"[Demo] '{name}' X back to its startup position.");
         }
+        if (!Mathf.Approximately(p.x, lockX) || !Mathf.Approximately(p.y, m_StartY))
+        {
+            transform.position = new Vector3(lockX, m_StartY, p.z);
+        }
+    }
+
+    // XR initialises on start in this sample, so in 3D its display runs from the
+    // first frame; it is not running when DisplayXR falls back to 2D.
+    static bool XRDisplayRunning()
+    {
+        SubsystemManager.GetSubsystems(s_Displays);
+        foreach (var d in s_Displays)
+            if (d.running) return true;
+        return false;
+    }
+
+    // The avatar TigerFaceViewer turns (the tiger, else the cube). The targets are
+    // wired up after scene load, so look again once a second until one exists.
+    bool FindAvatar()
+    {
+        if (m_Avatar != null) return true;
+        if (Time.unscaledTime < m_NextAvatarSearch) return false;
+        m_NextAvatarSearch = Time.unscaledTime + 1f;
+        m_Avatar = TigerFaceViewer.FindTiger();
+        return m_Avatar != null;
     }
 }

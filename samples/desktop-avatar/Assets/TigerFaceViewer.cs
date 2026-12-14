@@ -378,7 +378,8 @@ public class TigerFaceViewer : MonoBehaviour
     // arbitrary one, and picking the cube silently rotates an invisible fixture
     // while the tiger sits still (looks exactly like "head tracking is dead").
     // Prefer the skinned mesh — that's the tiger, and it needs no name match.
-    static Transform FindTiger()
+    // LockToForwardAxis also uses it, to centre the camera on the avatar in 2D.
+    internal static Transform FindTiger()
     {
         var drags = FindObjectsByType<DragRotateCube>();
         if (drags == null || drags.Length == 0) return null;
